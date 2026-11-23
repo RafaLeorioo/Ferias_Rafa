@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Planificador Semanal de Ferias - Biar</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Planificador de Ferias</h1>
+      <p>Base de salida y regreso: <strong>Biar, Alicante</strong></p>
+    </header>
+
+    <section class="config-panel">
+      <div class="field full">
+        <label for="lunes-fecha">Lunes de la semana:</label>
+        <input type="date" id="lunes-fecha">
+      </div>
+    </section>
+
+    <main id="dias-container" class="dias-grid"></main>
+
+    <div class="actions">
+      <button id="btn-generar" class="btn-primary">Calcular rutas y descargar calendario (.ics)</button>
+      <p id="estado" class="estado"></p>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
