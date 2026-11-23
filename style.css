@@ -1,12 +1,17 @@
 :root {
-  --bg: #f1f5f9;
-  --card: #ffffff;
-  --primary: #2563eb;
-  --primary-hover: #1d4ed8;
-  --primary-soft: #eff6ff;
-  --text: #0f172a;
-  --muted: #64748b;
-  --border: #e2e8f0;
+  --bg: #0f172a;
+  --bg-grad-top: #131c31;
+  --card: #1e293b;
+  --card-elevated: #243247;
+  --input-bg: #0f172a;
+  --primary: #3b82f6;
+  --primary-hover: #2563eb;
+  --primary-soft: rgba(59, 130, 246, 0.16);
+  --text: #e2e8f0;
+  --text-strong: #f8fafc;
+  --muted: #94a3b8;
+  --border: #334155;
+  --border-subtle: #283548;
   --radius: 14px;
 }
 
@@ -16,7 +21,7 @@
 }
 
 body {
-  background: linear-gradient(180deg, #f8fafc 0%, var(--bg) 100%);
+  background: linear-gradient(180deg, var(--bg-grad-top) 0%, var(--bg) 100%);
   color: var(--text);
   margin: 0;
   min-height: 100vh;
@@ -38,6 +43,7 @@ header h1 {
   font-size: 1.75rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+  color: var(--text-strong);
 }
 
 header p {
@@ -57,7 +63,7 @@ header strong {
   padding: 14px 18px;
   border-radius: var(--radius);
   border: 1px solid var(--border);
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
 }
 
 /* 5 días en horizontal en pantallas amplias */
@@ -73,23 +79,24 @@ header strong {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
   transition: transform 0.15s ease, box-shadow 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
 }
 
 .dia-card.inactivo {
-  opacity: 0.8;
+  opacity: 0.72;
 }
 
 .dia-card.inactivo:hover {
-  opacity: 1;
-  border-color: #cbd5e1;
+  opacity: 0.95;
+  border-color: #475569;
 }
 
 .dia-card.activo {
   opacity: 1;
-  border-color: #93c5fd;
-  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.08);
+  border-color: #60a5fa;
+  background: var(--card-elevated);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
 }
 
 .dia-header {
@@ -105,7 +112,7 @@ header strong {
   gap: 8px;
   font-weight: 600;
   font-size: 1rem;
-  color: var(--text);
+  color: var(--text-strong);
   cursor: pointer;
   user-select: none;
 }
@@ -122,7 +129,7 @@ header strong {
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--muted);
-  background: #f8fafc;
+  background: var(--input-bg);
   border: 1px solid var(--border);
   padding: 2px 8px;
   border-radius: 999px;
@@ -130,9 +137,9 @@ header strong {
 }
 
 .dia-card.activo .dia-fecha-texto {
-  color: var(--primary);
+  color: #93c5fd;
   background: var(--primary-soft);
-  border-color: #bfdbfe;
+  border-color: rgba(96, 165, 250, 0.4);
 }
 
 .dia-campos {
@@ -169,19 +176,20 @@ input[type="time"],
 input[type="date"],
 input[type="text"] {
   padding: 8px 10px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 0.9rem;
-  color: var(--text);
+  color: var(--text-strong);
   width: 100%;
-  background: #ffffff;
+  background: var(--input-bg);
+  color-scheme: dark;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 input:focus {
   outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
 }
 
 .ubicacion-row {
@@ -196,9 +204,9 @@ input:focus {
 }
 
 .btn-calcular {
-  background: #f1f5f9;
-  color: var(--text);
-  border: 1px solid #cbd5e1;
+  background: #334155;
+  color: var(--text-strong);
+  border: 1px solid #475569;
   padding: 8px 12px;
   border-radius: 8px;
   font-weight: 600;
@@ -209,13 +217,13 @@ input:focus {
 }
 
 .btn-calcular:hover {
-  background: #e2e8f0;
-  border-color: #94a3b8;
+  background: #475569;
+  border-color: #64748b;
 }
 
 .preview-ruta {
   grid-column: 1 / -1;
-  background: #f8fafc;
+  background: var(--input-bg);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px 11px;
@@ -225,13 +233,15 @@ input:focus {
 }
 
 .preview-ruta.ok {
-  border-color: #86efac;
-  background: #f0fdf4;
+  border-color: rgba(74, 222, 128, 0.45);
+  background: rgba(20, 83, 45, 0.35);
+  color: #dcfce7;
 }
 
 .preview-ruta.error {
-  border-color: #fca5a5;
-  background: #fef2f2;
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(127, 29, 29, 0.35);
+  color: #fee2e2;
 }
 
 .actions {
@@ -242,7 +252,7 @@ input:focus {
 
 .btn-primary {
   background: var(--primary);
-  color: white;
+  color: #ffffff;
   border: none;
   padding: 14px 24px;
   font-size: 0.98rem;
@@ -250,7 +260,7 @@ input:focus {
   border-radius: 10px;
   cursor: pointer;
   width: 100%;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
   transition: background 0.15s ease, transform 0.1s ease;
 }
 
@@ -263,7 +273,8 @@ input:focus {
 }
 
 .btn-primary:disabled {
-  background: #94a3b8;
+  background: #475569;
+  color: #cbd5e1;
   box-shadow: none;
   cursor: not-allowed;
 }
