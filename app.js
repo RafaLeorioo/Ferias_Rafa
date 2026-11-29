@@ -17,21 +17,16 @@ function obtenerProximoLunes() {
 
 lunesInput.value = obtenerProximoLunes();
 
-// Limpia títulos tipo: "4 - COLEGIO SAN ANTONIO DE PADUA II – Catarroja – 350 – MAÑANA"
-// Dejando solo el nombre del colegio y la localidad/lugar
 function limpiarUbicacionEmpresa(textoOriginal) {
   let limpio = textoOriginal.trim();
   if (!limpio) return "";
 
-  // Separar por guiones (normales, en dash o em dash)
   let partes = limpio.split(/\s*[–—-]\s*/);
 
-  // Quitar número inicial si lo hay (ej. "4")
   if (partes.length > 1 && /^\d+$/.test(partes[0].trim())) {
     partes.shift();
   }
 
-  // Filtrar partes que sean solo números (nº de niños) o turno (MAÑANA / TARDE)
   partes = partes.filter((parte) => {
     const p = parte.trim();
     if (!p) return false;
@@ -45,7 +40,6 @@ function limpiarUbicacionEmpresa(textoOriginal) {
   const colegio = partes[0].trim();
   let lugar = partes.slice(1).join(", ").trim();
 
-  // Si el lugar viene con artículo detrás (ej. "Vall d'Uixó, la"), lo pasamos delante ("La Vall d'Uixó")
   const matchArticulo = lugar.match(/^(.+?),\s*(el|la|los|las)$/i);
   if (matchArticulo) {
     lugar = `${matchArticulo[2]} ${matchArticulo[1]}`;
@@ -54,7 +48,6 @@ function limpiarUbicacionEmpresa(textoOriginal) {
   return lugar ? `${colegio}, ${lugar}` : colegio;
 }
 
-// Redondea una fecha al múltiplo de 15 minutos más cercano (:00, :15, :30, :45)
 function redondearCuartoHora(fechaObj) {
   const copia = new Date(fechaObj);
   const totalMinutos = copia.getHours() * 60 + copia.getMinutes();
@@ -154,21 +147,33 @@ function actualizarEtiquetasFechas() {
 
 lunesInput.addEventListener("change", actualizarEtiquetasFechas);
 
+async function fetchConReintento(url, options = {}, intentos = 2) {
+  for (let i = 0; i < intentos; i++) {
+    const res = await fetch(url, options);
+    if (res.ok) return res;
+    if ((res.status === 429 || res.status >= 500) && i < intentos - 1) {
+      await new Promise((r) => setTimeout(r, 800 * (i + 1)));
+      continue;
+    }
+    throw new Error(`HTTP ${res.status}`);
+  }
+}
+
 async function buscarEnNominatim(consulta) {
   const query = encodeURIComponent(consulta);
   const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${query}`;
-  const res = await fetch(url);
+  const res = await fetchConReintento(url, {
+    headers: { Accept: "application/json" }
+  });
   const data = await res.json();
-  if (!data || data.length === 0) return null;
+  if (!Array.isArray(data) || data.length === 0) return null;
   return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
 }
 
 async function obtenerCoordenadas(ubicacionLimpia) {
-  // 1. Intenta con colegio + lugar en España
   let coords = await buscarEnNominatim(`${ubicacionLimpia}, España`);
   if (coords) return coords;
 
-  // 2. Si el nombre del colegio es muy específico y no sale en el mapa, busca solo el lugar
   const partes = ubicacionLimpia.split(",");
   if (partes.length > 1) {
     const soloLugar = partes.slice(1).join(",").trim();
@@ -181,7 +186,7 @@ async function obtenerCoordenadas(ubicacionLimpia) {
 
 async function calcularMinutosViaje(destinoCoords) {
   const url = `https://router.project-osrm.org/route/v1/driving/${BIAR_COORDS.lon},${BIAR_COORDS.lat};${destinoCoords.lon},${destinoCoords.lat}?overview=false`;
-  const res = await fetch(url);
+  const res = await fetchConReintento(url);
   const data = await res.json();
   if (data.code !== "Ok" || !data.routes || data.routes.length === 0) return null;
   return Math.ceil(data.routes[0].duration / 60);
@@ -259,8 +264,9 @@ async function evaluarDia(card) {
     `;
     return mins;
   } catch (e) {
+    console.error("Error evaluando ruta:", e);
     preview.classList.add("error");
-    preview.textContent = "Error al consultar el mapa. Revisa tu conexión.";
+    preview.textContent = `Error al consultar el mapa (${e.message || "red/bloqueo"}). Vuelve a pulsar Calcular.`;
     return null;
   }
 }
