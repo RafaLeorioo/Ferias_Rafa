@@ -17,6 +17,8 @@ function obtenerProximoLunes() {
 
 lunesInput.value = obtenerProximoLunes();
 
+// Limpia títulos tipo: "4 - COLEGIO SAN ANTONIO DE PADUA II – Catarroja – 350 – MAÑANA"
+// Dejando solo el nombre del colegio y la localidad/lugar
 function limpiarUbicacionEmpresa(textoOriginal) {
   let limpio = textoOriginal.trim();
   if (!limpio) return "";
@@ -48,6 +50,7 @@ function limpiarUbicacionEmpresa(textoOriginal) {
   return lugar ? `${colegio}, ${lugar}` : colegio;
 }
 
+// Redondea una fecha al múltiplo de 15 minutos más cercano (:00, :15, :30, :45)
 function redondearCuartoHora(fechaObj) {
   const copia = new Date(fechaObj);
   const totalMinutos = copia.getHours() * 60 + copia.getMinutes();
@@ -147,38 +150,90 @@ function actualizarEtiquetasFechas() {
 
 lunesInput.addEventListener("change", actualizarEtiquetasFechas);
 
-async function fetchConReintento(url, options = {}, intentos = 2) {
-  for (let i = 0; i < intentos; i++) {
-    const res = await fetch(url, options);
-    if (res.ok) return res;
-    if ((res.status === 429 || res.status >= 500) && i < intentos - 1) {
-      await new Promise((r) => setTimeout(r, 800 * (i + 1)));
-      continue;
-    }
-    throw new Error(`HTTP ${res.status}`);
-  }
-}
-
-async function buscarEnNominatim(consulta) {
+async function buscarConNominatim(consulta) {
   const query = encodeURIComponent(consulta);
   const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${query}`;
-  const res = await fetchConReintento(url, {
-    headers: { Accept: "application/json" }
-  });
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Nominatim HTTP ${res.status}`);
   const data = await res.json();
   if (!Array.isArray(data) || data.length === 0) return null;
   return { lat: parseFloat(data[0].lat), lon: parseFloat(data[0].lon) };
 }
 
+async function buscarConPhoton(consulta) {
+  const query = encodeURIComponent(consulta);
+  const url = `https://photon.komoot.io/api/?q=${query}&limit=3&lang=es`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Photon HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data || !Array.isArray(data.features) || data.features.length === 0) return null;
+
+  const enEspana =
+    data.features.find((f) => f.properties && f.properties.countrycode === "ES") ||
+    data.features[0];
+  const [lon, lat] = enEspana.geometry.coordinates;
+  return { lat: parseFloat(lat), lon: parseFloat(lon) };
+}
+
+async function buscarConOpenMeteo(nombreMunicipio) {
+  const query = encodeURIComponent(nombreMunicipio.trim());
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${query}&count=5&language=es&format=json`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`OpenMeteo HTTP ${res.status}`);
+  const data = await res.json();
+  if (!data || !Array.isArray(data.results) || data.results.length === 0) return null;
+
+  const enEspana = data.results.find((r) => r.country_code === "ES") || data.results[0];
+  return { lat: parseFloat(enEspana.latitude), lon: parseFloat(enEspana.longitude) };
+}
+
+async function buscarLugar(consulta) {
+  try {
+    const coords = await buscarConNominatim(consulta);
+    if (coords) return coords;
+  } catch (e) {
+    console.warn("Nominatim falló:", e.message);
+  }
+
+  try {
+    const coords = await buscarConPhoton(consulta);
+    if (coords) return coords;
+  } catch (e) {
+    console.warn("Photon falló:", e.message);
+  }
+
+  return null;
+}
+
 async function obtenerCoordenadas(ubicacionLimpia) {
-  let coords = await buscarEnNominatim(`${ubicacionLimpia}, España`);
+  let coords = await buscarLugar(`${ubicacionLimpia}, España`);
   if (coords) return coords;
 
   const partes = ubicacionLimpia.split(",");
-  if (partes.length > 1) {
-    const soloLugar = partes.slice(1).join(",").trim();
-    coords = await buscarEnNominatim(`${soloLugar}, España`);
+  const soloLugar = partes.length > 1 ? partes.slice(1).join(",").trim() : ubicacionLimpia;
+  const sinArticulo = soloLugar.replace(/^(el|la|los|las|l')\s+/i, "").trim();
+
+  const variantesLugar = Array.from(
+    new Set([
+      soloLugar,
+      sinArticulo,
+      `${soloLugar}, Valencia`,
+      `${sinArticulo}, Valencia`
+    ].filter(Boolean))
+  );
+
+  for (const variante of variantesLugar) {
+    coords = await buscarLugar(`${variante}, España`);
     if (coords) return coords;
+  }
+
+  for (const variante of variantesLugar) {
+    try {
+      coords = await buscarConOpenMeteo(variante);
+      if (coords) return coords;
+    } catch (e) {
+      console.warn("Open-Meteo falló:", e.message);
+    }
   }
 
   return null;
@@ -186,7 +241,8 @@ async function obtenerCoordenadas(ubicacionLimpia) {
 
 async function calcularMinutosViaje(destinoCoords) {
   const url = `https://router.project-osrm.org/route/v1/driving/${BIAR_COORDS.lon},${BIAR_COORDS.lat};${destinoCoords.lon},${destinoCoords.lat}?overview=false`;
-  const res = await fetchConReintento(url);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`OSRM HTTP ${res.status}`);
   const data = await res.json();
   if (data.code !== "Ok" || !data.routes || data.routes.length === 0) return null;
   return Math.ceil(data.routes[0].duration / 60);
@@ -266,7 +322,7 @@ async function evaluarDia(card) {
   } catch (e) {
     console.error("Error evaluando ruta:", e);
     preview.classList.add("error");
-    preview.textContent = `Error al consultar el mapa (${e.message || "red/bloqueo"}). Vuelve a pulsar Calcular.`;
+    preview.textContent = `Error al consultar el mapa (${e.message || "Failed to fetch"}). Revisa si un bloqueador impide conexiones externas.`;
     return null;
   }
 }
